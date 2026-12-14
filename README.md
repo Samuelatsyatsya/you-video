@@ -43,13 +43,14 @@ sudo apt-get install -y ffmpeg
 ```
 
 **Quality Behavior**
-The app requests 720p max:
+The app prefers 720p or lower when available and falls back to the best available format when a video does not offer one at that resolution.
 - If 720p is available, it downloads that.
-- If not, it falls back to the best available quality under 720p.
+- If no format is available at or below 720p, it falls back to the best available format.
 - When `ffmpeg` is installed, the app can merge best video + best audio into MP4.
 
 **Troubleshooting**
 - If downloads fail, try another link to confirm the video is available.
+- If YouTube reports `HTTP Error 403: Forbidden`, update the dependencies with `python -m pip install -r requirements.txt` and restart the app. YouTube changes can make older yt-dlp versions unable to download video data.
 - If speed shows 0 briefly, it will update as `yt-dlp` reports new stats.
 
 ---
