@@ -180,6 +180,7 @@ def perform_download(link, download_folder):
         "no_warnings": True,  # Suppress warnings like ffmpeg not found
         "progress_hooks": [progress_hook],  # Use custom progress function
         "format": get_format_selector(),
+        "noplaylist": True,  # Download only the linked video from playlist URLs.
     }
     deno_path = get_deno_path()
     if deno_path:

@@ -6,6 +6,7 @@ YouVideo Downloader is a clean, professional desktop app built with Python + Tki
 - 720p max video quality (best available up to 720p)
 - Live download progress, size, and speed
 - Auto-save to your system Downloads folder
+- Downloads only the linked video, even when its URL includes a playlist
 
 **Requirements**
 - Python 3.11+ (3.13 is fine)
