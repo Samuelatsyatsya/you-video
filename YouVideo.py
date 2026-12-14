@@ -32,10 +32,11 @@ def get_ffmpeg_path():
 
 def get_format_selector():
     # yt-dlp format selector string:
-    # prefer 720p MP4 and, if ffmpeg exists, allow separate video+audio merge.
+    # Prefer formats at or below 720p, then fall back to the best available
+    # format if the video does not offer a matching resolution or container.
     if get_ffmpeg_path():
-        return "bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720][ext=mp4]/best[height<=720]"
-    return "best[height<=720][ext=mp4]/best[height<=720]"
+        return "bestvideo[height<=720]+bestaudio/best[height<=720]/bestvideo+bestaudio/best"
+    return "best[height<=720]/best"
 
 def rounded_rect(canvas, x1, y1, x2, y2, r=18, **kwargs):
     # Draw a rounded rectangle by smoothing a polygon path.
