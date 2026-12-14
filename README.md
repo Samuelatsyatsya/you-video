@@ -44,7 +44,7 @@ sudo apt-get install -y ffmpeg
 ```
 
 **Windows Notes**
-Install Deno and FFmpeg with WinGet, then restart PowerShell so the updated `PATH` is available:
+Install Deno and FFmpeg with WinGet. Restart PowerShell if you also want to use their commands in that terminal; YouVideo can discover these WinGet installs directly:
 ```powershell
 winget install --id DenoLand.Deno -e
 winget install --id Gyan.FFmpeg -e

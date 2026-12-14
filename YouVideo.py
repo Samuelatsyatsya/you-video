@@ -2,6 +2,7 @@ import yt_dlp
 import os
 import sys
 import shutil
+import glob
 import tkinter as tk
 from tkinter import ttk
 from tkinter import messagebox
@@ -13,6 +14,21 @@ downloaded = 0
 total_size = 1
 speed = 0
 download_complete = False
+
+def find_winget_executable(package_prefix, relative_pattern):
+    local_app_data = os.environ.get("LOCALAPPDATA")
+    if not local_app_data:
+        return None
+
+    package_pattern = os.path.join(
+        local_app_data, "Microsoft", "WinGet", "Packages", f"{package_prefix}_*"
+    )
+    for package_dir in sorted(glob.glob(package_pattern), reverse=True):
+        executable_pattern = os.path.join(package_dir, relative_pattern)
+        for path in glob.glob(executable_pattern):
+            if os.path.isfile(path):
+                return path
+    return None
 
 def get_ffmpeg_path():
     # Prefer bundled ffmpeg (PyInstaller), then local tools folder, then PATH.
@@ -28,7 +44,15 @@ def get_ffmpeg_path():
     for path in candidates:
         if os.path.exists(path):
             return path
+    winget_path = find_winget_executable(
+        "Gyan.FFmpeg", os.path.join("*", "bin", "ffmpeg.exe")
+    )
+    if winget_path:
+        return winget_path
     return shutil.which("ffmpeg")
+
+def get_deno_path():
+    return shutil.which("deno") or find_winget_executable("DenoLand.Deno", "deno.exe")
 
 def get_format_selector():
     # yt-dlp format selector string:
@@ -157,6 +181,9 @@ def perform_download(link, download_folder):
         "progress_hooks": [progress_hook],  # Use custom progress function
         "format": get_format_selector(),
     }
+    deno_path = get_deno_path()
+    if deno_path:
+        ydl_opts["js_runtimes"] = {"deno": {"path": deno_path}}
     # Only set merge output when ffmpeg is available (needed to combine video+audio).
     ffmpeg_path = get_ffmpeg_path()
     if ffmpeg_path:
