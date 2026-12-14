@@ -50,6 +50,7 @@ The app requests 720p max:
 
 **Troubleshooting**
 - If downloads fail, try another link to confirm the video is available.
+- If YouTube reports `HTTP Error 403: Forbidden`, update the dependencies with `python -m pip install -r requirements.txt` and restart the app. YouTube changes can make older yt-dlp versions unable to download video data.
 - If speed shows 0 briefly, it will update as `yt-dlp` reports new stats.
 
 ---
