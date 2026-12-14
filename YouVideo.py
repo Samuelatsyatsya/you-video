@@ -359,6 +359,28 @@ link_entry = tk.Entry(entry_shell, bd=0, bg=INPUT_BG, fg=TEXT, insertbackground=
 entry_shell.create_window(12, 11, window=link_entry, anchor="nw", width=ENTRY_W - 24, height=22)
 entry_shell.grid(row=0, column=0, padx=(0, 12))
 
+# Add standard text editing actions to the link field's right-click menu.
+entry_context_menu = tk.Menu(root, tearoff=0)
+entry_context_menu.add_command(label="Cut", command=lambda: link_entry.event_generate("<<Cut>>"))
+entry_context_menu.add_command(label="Copy", command=lambda: link_entry.event_generate("<<Copy>>"))
+entry_context_menu.add_command(label="Paste", command=lambda: link_entry.event_generate("<<Paste>>"))
+entry_context_menu.add_separator()
+entry_context_menu.add_command(
+    label="Select All",
+    command=lambda: (link_entry.select_range(0, tk.END), link_entry.icursor(tk.END)),
+)
+
+def show_entry_context_menu(event):
+    link_entry.focus_set()
+    link_entry.icursor(link_entry.index(f"@{event.x}"))
+    try:
+        entry_context_menu.tk_popup(event.x_root, event.y_root)
+    finally:
+        entry_context_menu.grab_release()
+    return "break"
+
+link_entry.bind("<Button-3>", show_entry_context_menu)
+
 # Add an 'Enter' press event to start the download
 link_entry.bind("<Return>", lambda event: download_video())
 

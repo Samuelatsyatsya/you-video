@@ -7,6 +7,7 @@ YouVideo Downloader is a clean, professional desktop app built with Python + Tki
 - Live download progress, size, and speed
 - Auto-save to your system Downloads folder
 - Downloads only the linked video, even when its URL includes a playlist
+- Right-click the link field to paste, cut, copy, or select all
 
 **Requirements**
 - Python 3.11+ (3.13 is fine)
