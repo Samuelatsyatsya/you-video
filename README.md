@@ -8,9 +8,10 @@ YouVideo Downloader is a clean, professional desktop app built with Python + Tki
 - Auto-save to your system Downloads folder
 
 **Requirements**
-- Python 3.10+ (3.13 is fine)
+- Python 3.11+ (3.13 is fine)
 - Tkinter (system package on Linux)
-- Optional: `ffmpeg` for best audio+video merging
+- Deno 2.3+ for yt-dlp's YouTube JavaScript challenge solver
+- `ffmpeg` for merging separate video and audio streams when a combined format is unavailable
 
 **Install and Run**
 1. Clone the repo:
@@ -40,6 +41,13 @@ sudo apt-get update && sudo apt-get install -y python3-tk
 To enable best audio+video merge (MP4 output), install `ffmpeg`:
 ```bash
 sudo apt-get install -y ffmpeg
+```
+
+**Windows Notes**
+Install Deno and FFmpeg with WinGet, then restart PowerShell so the updated `PATH` is available:
+```powershell
+winget install --id DenoLand.Deno -e
+winget install --id Gyan.FFmpeg -e
 ```
 
 **Quality Behavior**

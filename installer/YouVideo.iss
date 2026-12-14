@@ -4,7 +4,7 @@
 ; 2) Open this file in Inno Setup and click Build
 
 #define AppName "YouVideo"
-#define AppVersion "1.0.1"
+#define AppVersion "1.0.2"
 #define AppPublisher "little_things"
 #define AppExeName "YouVideo.exe"
 #define AppId "{{B8C4B0E6-5E47-4B6B-9E60-0D8B0A7F2A7E}}"
@@ -33,8 +33,7 @@ Name: "desktopicon"; Description: "Create a desktop icon"; GroupDescription: "Ad
 
 [Files]
 Source: "..\dist\{#AppExeName}"; DestDir: "{app}"; Flags: ignoreversion
-; If you bundle ffmpeg into a folder, include it like this:
-; Source: "..\dist\ffmpeg\*"; DestDir: "{app}\ffmpeg"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\dist\ffmpeg\*"; DestDir: "{app}\ffmpeg"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"

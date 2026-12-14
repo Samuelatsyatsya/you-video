@@ -1,7 +1,8 @@
 # What's New
 
-## 1.0.1 — 2026-12-14
+## 1.0.2 — 2026-12-14
 
 - Updated yt-dlp to 2026.12.12 to pick up current YouTube extractor fixes, including fixes for download failures that can surface as HTTP 403 errors.
 - Added troubleshooting guidance for updating dependencies when YouTube returns HTTP 403.
 - Relaxed the format selector to accept available formats when a video has no MP4/M4A option at or below 720p.
+- Include yt-dlp's JavaScript challenge solver scripts so YouTube exposes downloadable formats when Deno is installed.
