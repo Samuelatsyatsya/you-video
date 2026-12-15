@@ -13,6 +13,7 @@ env/
 # Packaging/build artifacts
 build/
 dist/
+dist_installer/
 *.egg-info/
 .eggs/
 
