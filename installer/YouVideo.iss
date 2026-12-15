@@ -4,7 +4,7 @@
 ; 2) Open this file in Inno Setup and click Build
 
 #define AppName "YouVideo"
-#define AppVersion "1.0.5"
+#define AppVersion "1.0.6"
 #define AppPublisher "little_things"
 #define AppExeName "YouVideo.exe"
 #define AppId "{{B8C4B0E6-5E47-4B6B-9E60-0D8B0A7F2A7E}}"
