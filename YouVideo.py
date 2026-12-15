@@ -281,8 +281,9 @@ INPUT_BG = "#f8fafc"
 
 root.configure(bg=BG)
 
-# Set the application icon if available (prevents crash if the file is missing)
-icon_path = "./PeerLearn.png"
+# Set the application icon when running from source or a PyInstaller bundle.
+icon_base = getattr(sys, "_MEIPASS", os.path.abspath(os.path.dirname(__file__)))
+icon_path = os.path.join(icon_base, "assets", "youvideo-icon.png")
 if os.path.exists(icon_path):
     try:
         root.iconphoto(True, tk.PhotoImage(file=icon_path))  # For cross-platform compatibility (e.g., .png)
