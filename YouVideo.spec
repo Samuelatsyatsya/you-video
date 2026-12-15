@@ -17,7 +17,7 @@ a = Analysis(
     ['YouVideo.py'],
     pathex=[],
     binaries=extra_binaries + ejs_binaries,
-    datas=[('./PeerLearn.png', '.')] + ejs_datas,
+    datas=ejs_datas,
     hiddenimports=hidden,
     hookspath=[],
     hooksconfig={},
@@ -47,5 +47,4 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['PeerLearn.png'],
 )

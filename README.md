@@ -52,6 +52,19 @@ winget install --id DenoLand.Deno -e
 winget install --id Gyan.FFmpeg -e
 ```
 
+**Build Windows Installer**
+Install PyInstaller and Inno Setup:
+```powershell
+.\.venv\Scripts\python.exe -m pip install pyinstaller
+winget install --id JRSoftware.InnoSetup.7 -e -s winget
+```
+Then build the app and compile the installer from the project root:
+```powershell
+.\.venv\Scripts\python.exe -m PyInstaller --clean .\YouVideo.spec
+& "$env:LOCALAPPDATA\Programs\Inno Setup 7\ISCC.exe" .\installer\YouVideo.iss
+```
+The installer is written to `dist_installer\YouVideo-Setup-1.0.4.exe`.
+
 **Quality Behavior**
 The app prefers 720p or lower when available and falls back to the best available format when a video does not offer one at that resolution.
 - If 720p is available, it downloads that.

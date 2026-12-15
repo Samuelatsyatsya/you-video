@@ -4,7 +4,7 @@
 ; 2) Open this file in Inno Setup and click Build
 
 #define AppName "YouVideo"
-#define AppVersion "1.0.3"
+#define AppVersion "1.0.4"
 #define AppPublisher "little_things"
 #define AppExeName "YouVideo.exe"
 #define AppId "{{B8C4B0E6-5E47-4B6B-9E60-0D8B0A7F2A7E}}"
@@ -22,8 +22,8 @@ OutputBaseFilename={#AppName}-Setup-{#AppVersion}
 Compression=lzma
 SolidCompression=yes
 WizardStyle=modern
-ArchitecturesAllowed=x64
-ArchitecturesInstallIn64BitMode=x64
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
