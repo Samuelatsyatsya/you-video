@@ -1,6 +1,8 @@
 # What's New
 
-## 1.0.4 — 2026-12-15
+## 1.0.5 — 2026-12-15
+
+- Add a custom play-and-download icon to the app and Windows installer.
 
 - Updated yt-dlp to 2026.12.12 to pick up current YouTube extractor fixes, including fixes for download failures that can surface as HTTP 403 errors.
 - Added troubleshooting guidance for updating dependencies when YouTube returns HTTP 403.
