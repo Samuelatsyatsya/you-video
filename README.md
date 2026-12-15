@@ -6,6 +6,8 @@ YouVideo Downloader is a clean, professional desktop app built with Python + Tki
 - 720p max video quality (best available up to 720p)
 - Live download progress, size, and speed
 - Auto-save to your system Downloads folder
+- Downloads only the linked video, even when its URL includes a playlist
+- Right-click the link field to paste, cut, copy, or select all
 
 **Requirements**
 - Python 3.11+ (3.13 is fine)
@@ -44,7 +46,7 @@ sudo apt-get install -y ffmpeg
 ```
 
 **Windows Notes**
-Install Deno and FFmpeg with WinGet, then restart PowerShell so the updated `PATH` is available:
+Install Deno and FFmpeg with WinGet. Restart PowerShell if you also want to use their commands in that terminal; YouVideo can discover these WinGet installs directly:
 ```powershell
 winget install --id DenoLand.Deno -e
 winget install --id Gyan.FFmpeg -e

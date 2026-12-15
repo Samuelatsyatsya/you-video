@@ -2,6 +2,7 @@ import yt_dlp
 import os
 import sys
 import shutil
+import glob
 import tkinter as tk
 from tkinter import ttk
 from tkinter import messagebox
@@ -13,6 +14,21 @@ downloaded = 0
 total_size = 1
 speed = 0
 download_complete = False
+
+def find_winget_executable(package_prefix, relative_pattern):
+    local_app_data = os.environ.get("LOCALAPPDATA")
+    if not local_app_data:
+        return None
+
+    package_pattern = os.path.join(
+        local_app_data, "Microsoft", "WinGet", "Packages", f"{package_prefix}_*"
+    )
+    for package_dir in sorted(glob.glob(package_pattern), reverse=True):
+        executable_pattern = os.path.join(package_dir, relative_pattern)
+        for path in glob.glob(executable_pattern):
+            if os.path.isfile(path):
+                return path
+    return None
 
 def get_ffmpeg_path():
     # Prefer bundled ffmpeg (PyInstaller), then local tools folder, then PATH.
@@ -28,7 +44,15 @@ def get_ffmpeg_path():
     for path in candidates:
         if os.path.exists(path):
             return path
+    winget_path = find_winget_executable(
+        "Gyan.FFmpeg", os.path.join("*", "bin", "ffmpeg.exe")
+    )
+    if winget_path:
+        return winget_path
     return shutil.which("ffmpeg")
+
+def get_deno_path():
+    return shutil.which("deno") or find_winget_executable("DenoLand.Deno", "deno.exe")
 
 def get_format_selector():
     # yt-dlp format selector string:
@@ -156,7 +180,11 @@ def perform_download(link, download_folder):
         "no_warnings": True,  # Suppress warnings like ffmpeg not found
         "progress_hooks": [progress_hook],  # Use custom progress function
         "format": get_format_selector(),
+        "noplaylist": True,  # Download only the linked video from playlist URLs.
     }
+    deno_path = get_deno_path()
+    if deno_path:
+        ydl_opts["js_runtimes"] = {"deno": {"path": deno_path}}
     # Only set merge output when ffmpeg is available (needed to combine video+audio).
     ffmpeg_path = get_ffmpeg_path()
     if ffmpeg_path:
@@ -330,6 +358,28 @@ rounded_rect(entry_shell, 0, 0, ENTRY_W, 44, r=14, fill=INPUT_BG, outline=BORDER
 link_entry = tk.Entry(entry_shell, bd=0, bg=INPUT_BG, fg=TEXT, insertbackground=TEXT, font=("Poppins", 11))
 entry_shell.create_window(12, 11, window=link_entry, anchor="nw", width=ENTRY_W - 24, height=22)
 entry_shell.grid(row=0, column=0, padx=(0, 12))
+
+# Add standard text editing actions to the link field's right-click menu.
+entry_context_menu = tk.Menu(root, tearoff=0)
+entry_context_menu.add_command(label="Cut", command=lambda: link_entry.event_generate("<<Cut>>"))
+entry_context_menu.add_command(label="Copy", command=lambda: link_entry.event_generate("<<Copy>>"))
+entry_context_menu.add_command(label="Paste", command=lambda: link_entry.event_generate("<<Paste>>"))
+entry_context_menu.add_separator()
+entry_context_menu.add_command(
+    label="Select All",
+    command=lambda: (link_entry.select_range(0, tk.END), link_entry.icursor(tk.END)),
+)
+
+def show_entry_context_menu(event):
+    link_entry.focus_set()
+    link_entry.icursor(link_entry.index(f"@{event.x}"))
+    try:
+        entry_context_menu.tk_popup(event.x_root, event.y_root)
+    finally:
+        entry_context_menu.grab_release()
+    return "break"
+
+link_entry.bind("<Button-3>", show_entry_context_menu)
 
 # Add an 'Enter' press event to start the download
 link_entry.bind("<Return>", lambda event: download_video())
