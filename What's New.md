@@ -1,6 +1,10 @@
 # What's New
 
-## 1.0.5 — 2026-12-15
+## 1.0.6 — 2026-12-15
+
+- Support direct HTTP(S) MP4, WebM, MOV, and M4V file links alongside YouTube downloads.
+- Show transfer progress and speed for direct file downloads, and avoid overwriting files with the same name.
+- Update the input guidance to distinguish YouTube quality selection from original-quality direct downloads.
 
 - Add a custom play-and-download icon to the app and Windows installer.
 

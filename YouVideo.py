@@ -3,17 +3,68 @@ import os
 import sys
 import shutil
 import glob
+import re
 import tkinter as tk
 from tkinter import ttk
 from tkinter import messagebox
 import threading  # Import threading for background execution
 import time
+import urllib.parse
+import urllib.request
+from email.message import Message
 
 # Global variables for download progress
 downloaded = 0
 total_size = 1
 speed = 0
 download_complete = False
+
+DIRECT_VIDEO_EXTENSIONS = {".mp4", ".webm", ".mov", ".m4v"}
+DIRECT_VIDEO_MIME_TYPES = {
+    "video/mp4": ".mp4",
+    "application/mp4": ".mp4",
+    "video/webm": ".webm",
+    "video/quicktime": ".mov",
+    "video/x-m4v": ".m4v",
+    "application/x-m4v": ".m4v",
+}
+
+def is_youtube_url(link):
+    host = (urllib.parse.urlsplit(link).hostname or "").lower().rstrip(".")
+    return (
+        host == "youtu.be"
+        or host.endswith(".youtube.com")
+        or host == "youtube.com"
+        or host == "youtube-nocookie.com"
+        or host.endswith(".youtube-nocookie.com")
+    )
+
+def direct_video_filename(response, url, extension):
+    disposition = Message()
+    content_disposition = response.headers.get("Content-Disposition")
+    if content_disposition:
+        disposition["content-disposition"] = content_disposition
+    filename = disposition.get_filename()
+
+    if not filename:
+        filename = os.path.basename(urllib.parse.unquote(urllib.parse.urlsplit(url).path))
+    filename = filename.replace("\\", "/").rsplit("/", 1)[-1]
+    filename = re.sub(r'[\x00-\x1f<>:"/\\|?*]', "_", filename).strip(" .")
+    if not filename:
+        filename = "video"
+
+    stem = os.path.splitext(filename)[0].strip(" .") or "video"
+    stem = stem[:160].rstrip(" .") or "video"
+    return f"{stem}{extension}"
+
+def available_download_path(folder, filename):
+    stem, extension = os.path.splitext(filename)
+    candidate = os.path.join(folder, filename)
+    suffix = 1
+    while os.path.exists(candidate) or os.path.exists(candidate + ".part"):
+        candidate = os.path.join(folder, f"{stem} ({suffix}){extension}")
+        suffix += 1
+    return candidate
 
 def find_winget_executable(package_prefix, relative_pattern):
     local_app_data = os.environ.get("LOCALAPPDATA")
@@ -137,16 +188,26 @@ class RoundedButton(tk.Canvas):
 # Function to download video and show progress bar
 def download_video():
     global downloaded, total_size, speed, download_complete
-    link = link_entry.get()
+    link = link_entry.get().strip()
     if not link:
-        messagebox.showwarning("Input Error", "Please enter a YouTube link.")
+        messagebox.showwarning("Input Error", "Please enter a YouTube link or direct video file URL.")
+        return
+
+    try:
+        parsed_link = urllib.parse.urlsplit(link)
+        if parsed_link.scheme.lower() not in {"http", "https"} or not parsed_link.hostname:
+            raise ValueError
+        is_direct = not is_youtube_url(link)
+    except ValueError:
+        messagebox.showwarning("Input Error", "Enter a valid HTTP or HTTPS video URL.")
         return
     
     # Set up the download folder
     download_folder = os.path.join(os.path.expanduser("~"), "Downloads")
 
     # Show message that download is starting
-    status_label.config(text="Initializing Download...")
+    status_label.config(text="Downloading direct video file..." if is_direct else "Initializing YouTube Download...")
+    success_label.config(text="")
 
     # Disable the input field and the download button while downloading
     link_entry.config(state=tk.DISABLED)
@@ -157,12 +218,14 @@ def download_video():
 
     # Reset progress values
     downloaded = 0
-    total_size = 1
+    total_size = 0 if is_direct else 1
     speed = 0
     download_complete = False
 
     # Run the download in a background thread so the UI never freezes.
-    download_thread = threading.Thread(target=perform_download, args=(link, download_folder))
+    download_thread = threading.Thread(
+        target=perform_download, args=(link, download_folder, is_direct)
+    )
     download_thread.daemon = True  # Ensure the thread will exit when the main program ends
     download_thread.start()
 
@@ -170,8 +233,16 @@ def download_video():
     update_progress()
 
 # Function to perform the download in a separate thread
-def perform_download(link, download_folder):
+def perform_download(link, download_folder, is_direct=False):
     global downloaded, total_size, speed, download_complete
+    if is_direct:
+        try:
+            perform_direct_download(link, download_folder)
+            root.after(0, update_ui_on_complete, download_folder)
+        except Exception as e:
+            root.after(0, download_error, str(e))
+        return
+
     # yt-dlp options that control output, progress, and format.
     ydl_opts = {
         "outtmpl": os.path.join(download_folder, "%(title)s.%(ext)s"),  # Save video with title as filename
@@ -210,10 +281,82 @@ def perform_download(link, download_folder):
         # Handle any download errors (on main thread)
         root.after(0, download_error, str(e))
 
+def perform_direct_download(link, download_folder):
+    global downloaded, total_size, speed
+    request = urllib.request.Request(
+        link,
+        headers={
+            "User-Agent": "YouVideo Downloader/1.0.6",
+            "Accept": "video/*, application/octet-stream;q=0.9, */*;q=0.1",
+        },
+    )
+
+    with urllib.request.urlopen(request, timeout=30) as response:
+        final_url = response.geturl()
+        if urllib.parse.urlsplit(final_url).scheme.lower() not in {"http", "https"}:
+            raise ValueError("The video link redirected to an unsupported address.")
+
+        content_type = response.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
+        disposition = Message()
+        content_disposition = response.headers.get("Content-Disposition")
+        if content_disposition:
+            disposition["content-disposition"] = content_disposition
+        disposition_extension = os.path.splitext(disposition.get_filename() or "")[1].lower()
+        url_extension = os.path.splitext(
+            urllib.parse.unquote(urllib.parse.urlsplit(final_url).path)
+        )[1].lower()
+
+        if content_type in DIRECT_VIDEO_MIME_TYPES:
+            extension = DIRECT_VIDEO_MIME_TYPES[content_type]
+        elif content_type in {"application/octet-stream", "binary/octet-stream"}:
+            extension = next(
+                (ext for ext in (url_extension, disposition_extension) if ext in DIRECT_VIDEO_EXTENSIONS),
+                None,
+            )
+            if not extension:
+                raise ValueError("The server did not identify this link as a supported video file.")
+        else:
+            raise ValueError("This link did not return a supported MP4, WebM, MOV, or M4V video file.")
+
+        filename = direct_video_filename(response, final_url, extension)
+        output_path = available_download_path(download_folder, filename)
+        partial_path = output_path + ".part"
+        content_length = response.headers.get("Content-Length", "")
+        try:
+            total_size = max(0, int(content_length))
+        except ValueError:
+            total_size = 0
+        downloaded = 0
+        speed = 0
+        started_at = time.monotonic()
+
+        partial_created = False
+        try:
+            with open(partial_path, "xb") as output_file:
+                partial_created = True
+                while True:
+                    chunk = response.read(128 * 1024)
+                    if not chunk:
+                        break
+                    output_file.write(chunk)
+                    downloaded += len(chunk)
+                    elapsed = max(time.monotonic() - started_at, 0.001)
+                    speed = downloaded / elapsed
+
+            if total_size and downloaded != total_size:
+                raise IOError("The video download ended before the full file was received.")
+            os.rename(partial_path, output_path)
+        except Exception:
+            if partial_created and os.path.exists(partial_path):
+                os.remove(partial_path)
+            raise
+
 # Function to update UI after download is complete
 def update_ui_on_complete(download_folder):
     global download_complete
     download_complete = True
+    progress_bar.stop()
+    progress_bar.configure(mode="determinate")
     status_label.config(text="Download complete!")
     link_entry.config(state=tk.NORMAL)
     download_button.config(state=tk.NORMAL)
@@ -226,6 +369,10 @@ def update_ui_on_complete(download_folder):
 
 # Function to handle download error
 def download_error(error_message):
+    global download_complete
+    download_complete = True
+    progress_bar.stop()
+    progress_bar.configure(mode="determinate")
     messagebox.showerror("Download Error", f"An error occurred: {error_message}")
     status_label.config(text="Download failed!")
     link_entry.config(state=tk.NORMAL)
@@ -246,16 +393,24 @@ def update_progress():
 
     if not download_complete:
         if total_size > 0:
+            if progress_bar.cget("mode") == "indeterminate":
+                progress_bar.stop()
+                progress_bar.configure(mode="determinate")
             # Update progress
             progress = downloaded / total_size * 100
             progress_bar['value'] = progress  # Update the progress bar
+        elif progress_bar.cget("mode") != "indeterminate":
+            progress_bar.configure(mode="indeterminate")
+            progress_bar.start(10)
 
-            # Calculate download speed in KB/s
-            speed_kbps = (speed or 0) / 1024  # Convert bytes to kilobytes
-            speed_label.config(text=f"Speed: {speed_kbps:.2f} KB/s")
-
-            # Update the downloaded size label
-            downloaded_size_label.config(text=f"Downloaded: {downloaded / 1024 / 1024:.2f} MB / {total_size / 1024 / 1024:.2f} MB")
+        speed_kbps = (speed or 0) / 1024
+        speed_label.config(text=f"Speed: {speed_kbps:.2f} KB/s")
+        if total_size > 0:
+            downloaded_size_label.config(
+                text=f"Downloaded: {downloaded / 1024 / 1024:.2f} MB / {total_size / 1024 / 1024:.2f} MB"
+            )
+        else:
+            downloaded_size_label.config(text=f"Downloaded: {downloaded / 1024 / 1024:.2f} MB")
 
         # Schedule the next update on the Tkinter event loop
         root.after(100, update_progress)  # Update every 100 ms
@@ -316,10 +471,10 @@ title_label.grid(row=0, column=1, sticky="w")
 title_suffix = tk.Label(header, text="Downloader", fg=BRAND, bg=BG, font=("Poppins", 12, "bold"))
 title_suffix.grid(row=0, column=2, sticky="w", padx=(8, 0))
 
-subtitle_label = tk.Label(header, text="Clean, fast, and reliable YouTube downloads.", fg=MUTED, bg=BG, font=("Poppins", 11))
+subtitle_label = tk.Label(header, text="Clean, fast, and reliable video downloads.", fg=MUTED, bg=BG, font=("Poppins", 11))
 subtitle_label.grid(row=1, column=1, columnspan=2, sticky="w", pady=(2, 0))
 
-quality_label = tk.Label(header, text="Quality: 720p max", fg=BRAND, bg=BG, font=("Poppins", 9, "bold"))
+quality_label = tk.Label(header, text="YouTube: up to 720p | direct files: original quality", fg=BRAND, bg=BG, font=("Poppins", 9, "bold"))
 quality_label.grid(row=2, column=1, sticky="w", pady=(6, 0))
 
 status_label = tk.Label(header, text="Paste a link to get started.", fg=TEXT, bg=BG, font=("Poppins", 11))
@@ -347,7 +502,13 @@ canvas.create_window(CARD_X + INNER_PAD, CARD_Y + 20, window=card_inner, anchor=
 card_title = tk.Label(card_inner, text="Video link", fg=TEXT, bg=CARD, font=("Poppins", 12, "bold"))
 card_title.grid(row=0, column=0, sticky="w")
 
-card_sub = tk.Label(card_inner, text="Saved to your Downloads folder.", fg=MUTED, bg=CARD, font=("Poppins", 10))
+card_sub = tk.Label(
+    card_inner,
+    text="YouTube or direct MP4, WebM, MOV, and M4V links save to Downloads.",
+    fg=MUTED,
+    bg=CARD,
+    font=("Poppins", 10),
+)
 card_sub.grid(row=1, column=0, sticky="w", pady=(2, 12))
 
 form_row = tk.Frame(card_inner, bg=CARD)
